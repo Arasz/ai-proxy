@@ -6,5 +6,37 @@
   "aip-ship-claude-launcher-package-verification": {
     "notes": "PR84 c68317a merged after CI and CodeRabbit approval. publish40420792644 accepted all6 payloads and shell. Mac indexing delayed; public-feed install now passed. Exact argv tests author RED2/11 GREEN11; independent mutationRED2/2 GREEN2/2. Evidence /Users/arasz/.codex/artifacts/ai-proxy/ship83. Global0.16.1 PID98087 listens9080 (rtk-proxy occupies8080), API17432 and forwarding200; macOS HTTP/HTTPS proxy9080. ConfigureSystemProxy/TrustRootCertificate are runtime-only options, not current environment-bindable settings.",
     "gapsRequiringDecision": null
+  },
+  "aip-shrink-ccr-tool-definition": {
+    "merged": "a4d34c8",
+    "pr": 181,
+    "release": "0.35.7",
+    "summary": "Shrank the proxy_retrieve definition 641 -> 586 characters (payload 221/222 -> 202/203 estimated tokens) by cutting prose the preview header already carries; every schema constraint kept; header instruction extracted to CcrPreview.RetrievalHint so preview bytes are unchanged; ADR 0005's 147 (rtk-proxy's tool) corrected to 203 with derived cache figures, ADR 0008 references followed; four guards, the 600-character budget test dropped in review as a duplicate of the pinned fixture.",
+    "open": "Behaviour under the shorter description is unverified: no eval covers this tool. Break-even is one extra retrieval round, which cancels about 79% of the 56,088-token lifetime saving.",
+    "lanes": {
+      "d-1": {
+        "role": "code review round 1",
+        "tokens_in": 73500,
+        "tokens_out": 23100,
+        "cost_usd": 0.0587,
+        "verdict": "REQUEST CHANGES, 1 major, 6 minor, 2 nit"
+      },
+      "d-2": {
+        "role": "code review round 2",
+        "tokens_in": 19200,
+        "tokens_out": 17100,
+        "cost_usd": 0.0318,
+        "verdict": "APPROVE, 2 minor, 2 nit"
+      }
+    },
+    "tokens_note": "task_tracker.py refused the subagent records (the task was already finished, and the source records no delegation tokens), so the lane cost is kept here rather than fabricated into the tracker."
+  },
+  "aip-update-outdated-packages": {
+    "merged": "8edf868",
+    "pr": 182,
+    "release": "0.35.8",
+    "summary": "Three outdated top-level packages: Microsoft.Data.Sqlite 11.0.1, Microsoft.NET.Test.Sdk 18.13.0, Microsoft.Extensions.TimeProvider.Testing 11.1.0. No code change.",
+    "open": "A fresh worktree needs an empty .nupkg-local/ or restore fails with NU1301, because nuget.config names it as a local source.",
+    "lanes": {}
   }
 }
