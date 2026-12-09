@@ -18,6 +18,7 @@ Newest first; add each release's line in the same PR that adds its file.
 
 | Version | What changed | PRs |
 |---|---|---|
+| [0.35.8](0.35.8-update-dependencies.md) | Dependency updates: Microsoft.Data.Sqlite 11.0.1, Microsoft.NET.Test.Sdk 18.13.0, Microsoft.Extensions.TimeProvider.Testing 11.1.0. No code change. | [#182](https://github.com/Arasz/ai-proxy/pull/182) |
 | [0.35.7](0.35.7-ccr-tool-definition-tokens.md) | A smaller `proxy_retrieve` definition: 641 to 586 characters with every schema constraint kept, the header's instruction as one constant, ADR 0005's cost constant corrected from 147 to 202 tokens, and guards that fail if the definition grows or loses its whole-text brake. One cache break per conversation in flight. | [#181](https://github.com/Arasz/ai-proxy/pull/181) |
 | [0.35.6](0.35.6-update-dependencies.md) | Dependency updates: Titanium.Web.Proxy 8.0.9, ModelContextProtocol 2.4.1, JsonSchema.Net 9.7.1, test and guide packages. No code change. | [#180](https://github.com/Arasz/ai-proxy/pull/180) |
 | [0.35.5](0.35.5-cheaper-gain-report-and-watch.md) | Cheaper gain report and watch: the report reads each ledger value once, the proxy keeps the last report until the ledger changes, and `gain --watch` redraws only on change. | [#176](https://github.com/Arasz/ai-proxy/pull/176) |
