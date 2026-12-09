@@ -47,7 +47,7 @@ One tool, appended to the request's tools:
 ```json
 {
   "name": "proxy_retrieve",
-  "description": "Reads part of a tool result the proxy shortened. Use the id from a [proxy preview ...] line. Ask for lines or a pattern; ask for the whole text only when you need all of it.",
+  "description": "Reads the original a [proxy preview ...] id names. Ask for lines or a pattern; ask for the whole text only when you need all of it.",
   "input_schema": {
     "type": "object",
     "properties": {
@@ -55,7 +55,7 @@ One tool, appended to the request's tools:
       "mode": { "type": "string", "enum": ["lines", "pattern", "whole"] },
       "start": { "type": "integer", "minimum": 1 },
       "end": { "type": "integer", "minimum": 1 },
-      "pattern": { "type": "string", "description": ".NET regular expression, case-sensitive" },
+      "pattern": { "type": "string", "description": ".NET regex, case-sensitive" },
       "context": { "type": "integer", "minimum": 0, "maximum": 10 }
     },
     "required": ["id", "mode"],
@@ -90,7 +90,7 @@ Amended 2026-11-21 ([project review](../work/2026-11-21-project-review.md) F8): 
 
 ### Cache placement
 
-The tool definition goes last in `tools`, with no cache marker. The proxy adds it to every request that already defines tools, whether or not that request holds a preview, so `tools` never changes within a conversation. The tool costs 147 estimated tokens. A new conversation pays about 184 token-equivalents to write it once (1.25x) and about 7 per later turn to read it at Opus 5.5's 0.05x, or 15 at 0.1x (cache strategies F3). Over a 167-turn thread that is about 1,400 token-equivalents, which one 3,000-token preview repays on its first send. Injecting only when a preview first appears would instead change `tools` mid-conversation and rewrite the whole cached prefix once: 1.15T to 1.2T, or roughly 94,000 token-equivalents on the 81,572-token prefix the billing record shows.
+The tool definition goes last in `tools`, with no cache marker. The proxy adds it to every request that already defines tools, whether or not that request holds a preview, so `tools` never changes within a conversation. The tool costs 203 estimated tokens (222 before the 2026-12-09 amendment below; the 147 measured at line 10 is rtk-proxy's tool, not this one). A new conversation pays about 254 token-equivalents to write it once (1.25x) and about 10 per later turn to read it at Opus 5.5's 0.05x, or 20 at 0.1x (cache strategies F3). Over a 167-turn thread that is about 1,900 token-equivalents at 0.05x, or 3,600 at 0.1x, so a preview that saves 2,000 tokens repays the injection at 0.05x and one of 3,600 repays it at 0.1x. Injecting only when a preview first appears would instead change `tools` mid-conversation and rewrite the whole cached prefix once: 1.15T to 1.2T, or roughly 94,000 token-equivalents on the 81,572-token prefix the billing record shows.
 
 For a thread client the tool can only go on `create`, because continuations carry no tools. The proxy previews in a `continue` only when the thread ledger shows the thread was created with the tool. A thread the ledger does not know, including one started before CCR was enabled, gets no previews. Previews in a thread go only into new blocks, which are always after the last breakpoint, and are sent once.
 
@@ -146,7 +146,7 @@ Owner note on O4, no verdict yet: "we ship if we are at least on par with rtk bu
 
 ## Consequences
 
-Every tools-bearing Anthropic request carries 147 more tokens, mostly as cache reads. A conversation in flight when CCR is switched on pays one full prefix rewrite. Tool calls in a streamed response reach the client only when the message ends, which delays their display but not their execution. Mixed messages cost the model's re-emitted tool input in output tokens. A retrieval round adds the 1.5 to 3.8 s the scoring run measured per extra call.
+Every tools-bearing Anthropic request carries 203 more tokens (222 before the 2026-12-09 amendment), mostly as cache reads. A conversation in flight when CCR is switched on pays one full prefix rewrite. Tool calls in a streamed response reach the client only when the message ends, which delays their display but not their execution. Mixed messages cost the model's re-emitted tool input in output tokens. A retrieval round adds the 1.5 to 3.8 s the scoring run measured per extra call.
 
 The proxy takes over the response for every loop-eligible request, which Titanium does not do today. Whether Titanium can write a host-produced stream is unverified and is the first implementation spike. Thread support adds a small ledger write on every thread turn. And the design rests on two assumptions it cannot test without a live session: how `previous_message_id` behaves across a hidden turn, and whether Anthropic accepts a stateless re-send whose assistant message merges thinking blocks from two upstream responses.
 
@@ -155,6 +155,42 @@ This ADR amends two rules of the cache strategies record for this one tool. The 
 Later regions (system text, user text) can reuse the preview, the tool and the store unchanged, because none of them assumes the region is a tool result beyond the finder that selects it.
 
 The simpler shape is one tool, one content-addressed table and a thread ledger, one loop in the host for one provider, and three retrieval modes, with no splicing of hidden turns, no per-conversation tool state for stateless clients, and no other provider until this one passes its gate.
+
+## Amendment 2026-12-09: the tool definition's measured size
+
+Status: Accepted (owner ruling B1, 2026-12-09). Findings: [the definition's size record](../work/2026-12-09-ccr-tool-definition-shrink.md).
+
+The 147 in the decision and consequences above is rtk-proxy's tool, measured in the record
+quoted at line 10. This tool's definition has been a fixed string since it was added (`43d8aac`),
+and it measured 641 characters — 221 estimated tokens, or 222 for the payload it is injected as
+with one separator. The ledger charges the payload (`GainReportBuilder.Tokens`).
+
+The definition is now 586 characters, 202 estimated tokens: `description` 131 (was 173) and the
+`pattern` description 26 (was 39), with every schema constraint unchanged. Two sentences went
+because the preview header the model reads at the point of use already says them. That sentence is
+now `CcrPreview.RetrievalHint`, one constant used by the header builder, so the preview bytes are
+unchanged and only `tools` changes. The cache cost of this amendment is therefore one tools write
+per conversation, not a preview event.
+
+Why nothing else went: the remaining 410 characters are the `mode` enum, the `id` pattern, the
+numeric bounds, `required` and `additionalProperties`. Each turns a malformed call into a refusal
+the model reads instead of a round trip, so removing one buys characters with a retrieval round.
+
+What it buys: 19 tokens per request. The ledger counts the payload it injects, which is the
+definition plus one separator: 642 characters and 222 estimated tokens before, 587 and 203 after,
+both truncated by the estimator (`GainReportBuilder.Tokens`). Across the 2,952 requests that carry
+the tool in this machine's ledger that is 56,088 tokens at full price, and most of it is a 0.05x to
+0.1x cache read. One extra retrieval round costs 44,048 tokens: a follow-up body (847 bodies holding
+35,393,252 estimated tokens, 41,787 each) plus the 2,261 tokens of recall text it returns. A single
+extra round therefore cancels about 79% of the saving. **Whether the shorter description changes the
+fetch rate is unverified** — no eval measures this tool, and the reader harness scores reducers and
+rtk's own tool.
+
+Guards: the pinned fixture carries the new text, so any edit to the definition fails the suite. Three
+tests were added — that the schema's mode enum is exactly the modes the retriever answers, that the
+preview header names every mode the schema offers, and that the whole-text brake survives an edit. A
+separate character-budget test was dropped in review: with the fixture pinning the exact text it was
+a second copy of the same check that let 14 characters of regression through.
 
 ## Sources
 

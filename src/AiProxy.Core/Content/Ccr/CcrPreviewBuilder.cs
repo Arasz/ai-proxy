@@ -206,7 +206,7 @@ public sealed class CcrPreviewBuilder(CcrPreviewOverlay overlay)
     private string Header(int shown) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"{CcrPreview.Marker}{_id}: {shown} of {_lines.Length} lines shown. Call proxy_retrieve with this id for a line range, a pattern, or the whole text.]");
+            $"{CcrPreview.Marker}{_id}: {shown} of {_lines.Length} lines shown. {CcrPreview.RetrievalHint}]");
 
     private static string Gap(int first, int last) => string.Create(CultureInfo.InvariantCulture, $"[lines {first}-{last} not shown]");
 

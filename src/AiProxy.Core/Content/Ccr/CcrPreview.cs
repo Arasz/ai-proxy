@@ -12,6 +12,9 @@ public sealed partial record CcrPreview(string Id, string Text, int ShownLines, 
     /// <summary>The text every preview header starts with.</summary>
     public const string Marker = "[proxy preview ";
 
+    /// <summary>The instruction a preview header ends with, which names how to ask for each mode.</summary>
+    public const string RetrievalHint = "Call proxy_retrieve with this id for a line range, a pattern, or the whole text.";
+
     /// <summary>True when the text holds a preview header, so it is never previewed again.</summary>
     public static bool IsIn(string text) => Header().IsMatch(text);
 

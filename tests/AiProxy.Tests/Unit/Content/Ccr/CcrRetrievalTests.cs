@@ -35,11 +35,51 @@ public sealed class CcrRetrievalTests
     public void The_definition_is_the_exact_tool_the_adr_declares()
     {
         const string expected =
-            """{"name":"proxy_retrieve","description":"Reads part of a tool result the proxy shortened. Use the id from a [proxy preview ...] line. Ask for lines or a pattern; ask for the whole text only when you need all of it.","input_schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{16}$"},"mode":{"type":"string","enum":["lines","pattern","whole"]},"start":{"type":"integer","minimum":1},"end":{"type":"integer","minimum":1},"pattern":{"type":"string","description":".NET regular expression, case-sensitive"},"context":{"type":"integer","minimum":0,"maximum":10}},"required":["id","mode"],"additionalProperties":false}}""";
+            """{"name":"proxy_retrieve","description":"Reads the original a [proxy preview ...] id names. Ask for lines or a pattern; ask for the whole text only when you need all of it.","input_schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{16}$"},"mode":{"type":"string","enum":["lines","pattern","whole"]},"start":{"type":"integer","minimum":1},"end":{"type":"integer","minimum":1},"pattern":{"type":"string","description":".NET regex, case-sensitive"},"context":{"type":"integer","minimum":0,"maximum":10}},"required":["id","mode"],"additionalProperties":false}}""";
 
         Assert.Equal(expected, CcrRetrieval.Definition);
         Assert.Equal(CcrRetrieval.Name, JsonDocument.Parse(CcrRetrieval.Definition).RootElement.GetProperty("name").GetString());
     }
+
+    /// <summary>Every mode the schema offers is named, in words the model can match, in the header it reads at the point of use.</summary>
+    [Fact]
+    public void The_preview_header_names_every_mode_the_schema_offers()
+    {
+        var phrases = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [RetrievalJson.LinesMode] = "line range",
+            [RetrievalJson.PatternMode] = "a pattern",
+            [RetrievalJson.WholeMode] = "whole text"
+        };
+
+        foreach (var mode in Modes())
+        {
+            Assert.True(phrases.TryGetValue(mode, out var phrase), $"The schema offers mode '{mode}' and no phrase names it in the preview header.");
+            Assert.Contains(phrase!, CcrPreview.RetrievalHint);
+        }
+
+        Assert.Equal(Modes().Length, phrases.Count);
+    }
+
+    /// <summary>The enum the model is offered is the set the retriever answers; anything else falls through to a whole-text answer.</summary>
+    [Fact]
+    public void The_mode_enum_is_exactly_the_modes_the_retriever_answers()
+    {
+        Assert.Equal([RetrievalJson.LinesMode, RetrievalJson.PatternMode, RetrievalJson.WholeMode], Modes());
+    }
+
+    /// <summary>A whole-text fetch returns the largest original the proxy kept, so the brake that keeps it rare must survive every edit.</summary>
+    [Fact]
+    public void The_definition_keeps_the_brake_on_whole_text_retrieval()
+    {
+        Assert.Contains("only when you need all of it", Description());
+    }
+
+    private static string[] Modes() => JsonDocument.Parse(CcrRetrieval.Definition).RootElement
+        .GetProperty("input_schema").GetProperty("properties").GetProperty("mode").GetProperty("enum")
+        .EnumerateArray().Select(static value => value.GetString()!).ToArray();
+
+    private static string Description() => JsonDocument.Parse(CcrRetrieval.Definition).RootElement.GetProperty("description").GetString()!;
 
     [Fact]
     public void Lines_returns_exactly_the_asked_lines_with_their_numbers()

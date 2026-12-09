@@ -70,3 +70,4 @@ Active records:
 
 | [2026-10-25-proxy-architecture-guide.html](2026-10-25-proxy-architecture-guide.html) | Interactive architecture snapshot: provider tabs, data and logic charts, eleven plan exports, current/proposed distinctions and a sourced glossary. Source and rebuild instructions are in [the guide project](../../scripts/proxy-architecture-guide/README.md). |
 | [2026-11-22-nullable-inventory.md](2026-11-22-nullable-inventory.md) | Nullable declarations in `src/` by category, the shape each group gets under ADR 0022, the wave plan, and the places null stays. |
+| [2026-12-09-ccr-tool-definition-shrink.md](2026-12-09-ccr-tool-definition-shrink.md) | The `proxy_retrieve` definition's character budget, why a 30% cut needs schema constraints removed, one retrieval round's measured cost, and the rtk-proxy origin of ADR 0005's stale 147-token figure. Four ideas taken from SkillOpt and the gate this project lacks. |
