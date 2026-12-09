@@ -90,7 +90,7 @@ Amended 2026-11-21 ([project review](../work/2026-11-21-project-review.md) F8): 
 
 ### Cache placement
 
-The tool definition goes last in `tools`, with no cache marker. The proxy adds it to every request that already defines tools, whether or not that request holds a preview, so `tools` never changes within a conversation. The tool costs 147 estimated tokens. A new conversation pays about 184 token-equivalents to write it once (1.25x) and about 7 per later turn to read it at Opus 5.5's 0.05x, or 15 at 0.1x (cache strategies F3). Over a 167-turn thread that is about 1,400 token-equivalents, which one 3,000-token preview repays on its first send. Injecting only when a preview first appears would instead change `tools` mid-conversation and rewrite the whole cached prefix once: 1.15T to 1.2T, or roughly 94,000 token-equivalents on the 81,572-token prefix the billing record shows.
+The tool definition goes last in `tools`, with no cache marker. The proxy adds it to every request that already defines tools, whether or not that request holds a preview, so `tools` never changes within a conversation. The tool costs 202 estimated tokens (222 before the 2026-12-09 amendment below; the 147 measured at line 10 is rtk-proxy's tool, not this one). A new conversation pays about 253 token-equivalents to write it once (1.25x) and about 10 per later turn to read it at Opus 5.5's 0.05x, or 20 at 0.1x (cache strategies F3). Over a 167-turn thread that is about 1,900 token-equivalents at 0.05x, or 3,600 at 0.1x, so a single preview that saves 2,000 tokens repays the whole thread's injection. Injecting only when a preview first appears would instead change `tools` mid-conversation and rewrite the whole cached prefix once: 1.15T to 1.2T, or roughly 94,000 token-equivalents on the 81,572-token prefix the billing record shows.
 
 For a thread client the tool can only go on `create`, because continuations carry no tools. The proxy previews in a `continue` only when the thread ledger shows the thread was created with the tool. A thread the ledger does not know, including one started before CCR was enabled, gets no previews. Previews in a thread go only into new blocks, which are always after the last breakpoint, and are sent once.
 
@@ -146,7 +146,7 @@ Owner note on O4, no verdict yet: "we ship if we are at least on par with rtk bu
 
 ## Consequences
 
-Every tools-bearing Anthropic request carries 147 more tokens, mostly as cache reads. A conversation in flight when CCR is switched on pays one full prefix rewrite. Tool calls in a streamed response reach the client only when the message ends, which delays their display but not their execution. Mixed messages cost the model's re-emitted tool input in output tokens. A retrieval round adds the 1.5 to 3.8 s the scoring run measured per extra call.
+Every tools-bearing Anthropic request carries 202 more tokens (222 before the 2026-12-09 amendment), mostly as cache reads. A conversation in flight when CCR is switched on pays one full prefix rewrite. Tool calls in a streamed response reach the client only when the message ends, which delays their display but not their execution. Mixed messages cost the model's re-emitted tool input in output tokens. A retrieval round adds the 1.5 to 3.8 s the scoring run measured per extra call.
 
 The proxy takes over the response for every loop-eligible request, which Titanium does not do today. Whether Titanium can write a host-produced stream is unverified and is the first implementation spike. Thread support adds a small ledger write on every thread turn. And the design rests on two assumptions it cannot test without a live session: how `previous_message_id` behaves across a hidden turn, and whether Anthropic accepts a stateless re-send whose assistant message merges thinking blocks from two upstream responses.
 
@@ -155,6 +155,37 @@ This ADR amends two rules of the cache strategies record for this one tool. The 
 Later regions (system text, user text) can reuse the preview, the tool and the store unchanged, because none of them assumes the region is a tool result beyond the finder that selects it.
 
 The simpler shape is one tool, one content-addressed table and a thread ledger, one loop in the host for one provider, and three retrieval modes, with no splicing of hidden turns, no per-conversation tool state for stateless clients, and no other provider until this one passes its gate.
+
+## Amendment 2026-12-09: the tool definition's measured size
+
+Status: Accepted (owner ruling B1, 2026-12-09). Findings: [the definition's size record](../work/2026-12-09-ccr-tool-definition-shrink.md).
+
+The 147 in the decision and consequences above is rtk-proxy's tool, measured in the record
+quoted at line 10. This tool's definition has been a fixed string since it was added (`43d8aac`),
+and it measured 641 characters, 222 estimated tokens at 2.89 characters per token.
+
+The definition is now 586 characters, 202 estimated tokens: `description` 131 (was 173) and the
+`pattern` description 26 (was 41), with every schema constraint unchanged. Two sentences went
+because the preview header the model reads at the point of use already says them. That sentence is
+now `CcrPreview.RetrievalHint`, one constant used by the header builder, so the preview bytes are
+unchanged and only `tools` changes. The cache cost of this amendment is therefore one tools write
+per conversation, not a preview event.
+
+Why nothing else went: the remaining 410 characters are the `mode` enum, the `id` pattern, the
+numeric bounds, `required` and `additionalProperties`. Each turns a malformed call into a refusal
+the model reads instead of a round trip, so removing one buys characters with a retrieval round.
+
+What it buys: 20 tokens per injected request. Across the 2,952 requests that carry the tool in this
+machine's ledger that is 59,040 tokens at full price, and most of it is a 0.05x to 0.1x cache read.
+One extra retrieval round costs about 41,800 tokens (847 follow-up bodies holding 35,393,252
+estimated tokens), so a single extra round cancels about 70% of the saving. **Whether the shorter
+description changes the fetch rate is unverified** — no eval measures this tool, and the reader
+harness scores reducers and rtk's own tool.
+
+Guards shipped with the change: the pinned definition fixture, a test that the schema's mode enum
+is exactly the modes the parser accepts, a theory that the preview header names every mode the
+schema offers, a test that the whole-text brake survives an edit, and a 600-character budget test so
+the per-request cost cannot grow back silently.
 
 ## Sources
 
