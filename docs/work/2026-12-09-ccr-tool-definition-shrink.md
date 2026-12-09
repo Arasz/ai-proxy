@@ -7,9 +7,9 @@ definition be made cheaper without losing what it does?
 
 ### F1 — the definition is 641 characters: 173 description, 410 schema — MEASURED
 
-Where the characters go: `description` 173; `input_schema` 410 (properties 326, of which the
-`pattern` description is 39, the `type`/`properties` frame 40, and `required` plus
-`additionalProperties` 44); `name` and punctuation 58. The three sum to 641.
+Where the characters go, at the shipped 586: `description` 131; `input_schema` 397 (`properties`
+312, of which the `pattern` description is 26, `required` 26, `additionalProperties` 30, the `type`
+entry 17 and braces with commas 12); `name` and punctuation 58. The three sum to 586.
 
 **Evidence:** measured length of `CcrRetrieval.Definition`
 (`src/AiProxy.Core/Content/Ccr/CcrRetrieval.cs:12-13`); per-field lengths printed from the parsed
@@ -52,7 +52,8 @@ value is lower still.
 
 **Revised at shipping.** The cut came to 55 characters. The ledger counts the injected payload with
 its separator, so the shipped saving is 19 estimated tokens a request — 56,088 across 2,952
-requests — and one extra retrieval round erases about 74% of it. SkillOpt's "keep the artifact
+requests — and one extra retrieval round (44,048 tokens: a follow-up body plus the recall text it
+returns) erases about 79% of it. SkillOpt's "keep the artifact
 compact but not minimal" is why the remaining 586 characters stayed: what is left is the schema
 constraints, not prose.
 

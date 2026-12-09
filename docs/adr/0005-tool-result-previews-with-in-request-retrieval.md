@@ -90,7 +90,7 @@ Amended 2026-11-21 ([project review](../work/2026-11-21-project-review.md) F8): 
 
 ### Cache placement
 
-The tool definition goes last in `tools`, with no cache marker. The proxy adds it to every request that already defines tools, whether or not that request holds a preview, so `tools` never changes within a conversation. The tool costs 203 estimated tokens (222 before the 2026-12-09 amendment below; the 147 measured at line 10 is rtk-proxy's tool, not this one). A new conversation pays about 254 token-equivalents to write it once (1.25x) and about 10 per later turn to read it at Opus 5.5's 0.05x, or 20 at 0.1x (cache strategies F3). Over a 167-turn thread that is about 1,900 token-equivalents at 0.05x, or 3,600 at 0.1x, so a single preview that saves 2,000 tokens repays the whole thread's injection. Injecting only when a preview first appears would instead change `tools` mid-conversation and rewrite the whole cached prefix once: 1.15T to 1.2T, or roughly 94,000 token-equivalents on the 81,572-token prefix the billing record shows.
+The tool definition goes last in `tools`, with no cache marker. The proxy adds it to every request that already defines tools, whether or not that request holds a preview, so `tools` never changes within a conversation. The tool costs 203 estimated tokens (222 before the 2026-12-09 amendment below; the 147 measured at line 10 is rtk-proxy's tool, not this one). A new conversation pays about 254 token-equivalents to write it once (1.25x) and about 10 per later turn to read it at Opus 5.5's 0.05x, or 20 at 0.1x (cache strategies F3). Over a 167-turn thread that is about 1,900 token-equivalents at 0.05x, or 3,600 at 0.1x, so a preview that saves 2,000 tokens repays the injection at 0.05x and one of 3,600 repays it at 0.1x. Injecting only when a preview first appears would instead change `tools` mid-conversation and rewrite the whole cached prefix once: 1.15T to 1.2T, or roughly 94,000 token-equivalents on the 81,572-token prefix the billing record shows.
 
 For a thread client the tool can only go on `create`, because continuations carry no tools. The proxy previews in a `continue` only when the thread ledger shows the thread was created with the tool. A thread the ledger does not know, including one started before CCR was enabled, gets no previews. Previews in a thread go only into new blocks, which are always after the last breakpoint, and are sent once.
 
@@ -180,10 +180,11 @@ What it buys: 19 tokens per request. The ledger counts the payload it injects, w
 definition plus one separator: 642 characters and 222 estimated tokens before, 587 and 203 after,
 both truncated by the estimator (`GainReportBuilder.Tokens`). Across the 2,952 requests that carry
 the tool in this machine's ledger that is 56,088 tokens at full price, and most of it is a 0.05x to
-0.1x cache read. One extra retrieval round costs about 41,800 tokens (847 follow-up bodies holding
-35,393,252 estimated tokens, 44,048 with the recall text a round returns), so a single extra round
-cancels about 74% of the saving. **Whether the shorter description changes the fetch rate is
-unverified** — no eval measures this tool, and the reader harness scores reducers and rtk's own tool.
+0.1x cache read. One extra retrieval round costs 44,048 tokens: a follow-up body (847 bodies holding
+35,393,252 estimated tokens, 41,787 each) plus the 2,261 tokens of recall text it returns. A single
+extra round therefore cancels about 79% of the saving. **Whether the shorter description changes the
+fetch rate is unverified** — no eval measures this tool, and the reader harness scores reducers and
+rtk's own tool.
 
 Guards: the pinned fixture carries the new text, so any edit to the definition fails the suite. Three
 tests were added — that the schema's mode enum is exactly the modes the retriever answers, that the
