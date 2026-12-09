@@ -8,8 +8,8 @@ definition be made cheaper without losing what it does?
 ### F1 — the definition is 641 characters: 173 description, 410 schema — MEASURED
 
 Where the characters go, at the shipped 586: `description` 131; `input_schema` 397 (`properties`
-312, of which the `pattern` description is 26, `required` 26, `additionalProperties` 30, the `type`
-entry 17 and braces with commas 12); `name` and punctuation 58. The three sum to 586.
+312, which holds the 26-character `pattern` description; `required` 26; `additionalProperties` 30;
+the `type` entry 17; braces with commas 12); `name` and punctuation 58. The three sum to 586.
 
 **Evidence:** measured length of `CcrRetrieval.Definition`
 (`src/AiProxy.Core/Content/Ccr/CcrRetrieval.cs:12-13`); per-field lengths printed from the parsed
