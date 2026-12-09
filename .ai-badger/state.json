@@ -1,7 +1,19 @@
 {
-  "lastUpdated": "2026-11-23",
+  "lastUpdated": "2026-12-09",
   "next": "Nullable work: only GainRuntime.Variable is open (null selects case-insensitive env lookup in ProxyDataDirectory.Resolve; a union or second overload would fix it). Otherwise pick from backlog.",
   "completedTasks": [
+    {
+      "id": "aip-update-outdated-packages",
+      "pr": 182,
+      "merged": "8edf868",
+      "summary": "0.35.8: three outdated top-level packages - Microsoft.Data.Sqlite 11.0.1, Microsoft.NET.Test.Sdk 18.13.0, Microsoft.Extensions.TimeProvider.Testing 11.1.0. No code change; build 0 warnings, AiProxy.Tests 2,026 tests (2,019 passed, 7 skipped), 12 CI checks green. Worktree restore needs an empty .nupkg-local/ because nuget.config names it as a local source."
+    },
+    {
+      "id": "aip-shrink-ccr-tool-definition",
+      "pr": 181,
+      "merged": "a4d34c8",
+      "summary": "0.35.7: proxy_retrieve definition 641 -> 586 chars (payload 222 -> 203 estimated tokens, 19/request) by dropping prose the preview header already carries; every schema constraint kept; header instruction extracted to CcrPreview.RetrievalHint so preview bytes are unchanged; ADR 0005's 147 was rtk-proxy's tool, corrected to 202/203 with derived cache figures, ADR 0008 references followed; guards: pinned fixture, mode enum vs retriever, header names every offered mode, whole-text brake. Behaviour (fetch rate) unverified - no eval. Research record docs/work/2026-12-09-ccr-tool-definition-shrink.md."
+    },
     {
       "id": "aip-trace-live-allocations-cut-gc",
       "pr": 176,
