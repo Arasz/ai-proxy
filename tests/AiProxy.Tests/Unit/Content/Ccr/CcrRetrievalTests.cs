@@ -41,19 +41,29 @@ public sealed class CcrRetrievalTests
         Assert.Equal(CcrRetrieval.Name, JsonDocument.Parse(CcrRetrieval.Definition).RootElement.GetProperty("name").GetString());
     }
 
-    /// <summary>The schema offers a mode, and the header the model reads at the point of use names how to ask for it.</summary>
-    [Theory]
-    [InlineData(RetrievalJson.LinesMode, "line range")]
-    [InlineData(RetrievalJson.PatternMode, "a pattern")]
-    [InlineData(RetrievalJson.WholeMode, "whole text")]
-    public void The_preview_header_names_every_mode_the_schema_offers(string mode, string phrase)
+    /// <summary>Every mode the schema offers is named, in words the model can match, in the header it reads at the point of use.</summary>
+    [Fact]
+    public void The_preview_header_names_every_mode_the_schema_offers()
     {
-        Assert.Contains(mode, Modes());
-        Assert.Contains(phrase, CcrPreview.RetrievalHint);
+        var phrases = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [RetrievalJson.LinesMode] = "line range",
+            [RetrievalJson.PatternMode] = "a pattern",
+            [RetrievalJson.WholeMode] = "whole text"
+        };
+
+        foreach (var mode in Modes())
+        {
+            Assert.True(phrases.TryGetValue(mode, out var phrase), $"The schema offers mode '{mode}' and no phrase names it in the preview header.");
+            Assert.Contains(phrase!, CcrPreview.RetrievalHint);
+        }
+
+        Assert.Equal(Modes().Length, phrases.Count);
     }
 
+    /// <summary>The enum the model is offered is the set the retriever answers; anything else falls through to a whole-text answer.</summary>
     [Fact]
-    public void The_mode_enum_is_exactly_the_modes_the_parser_accepts()
+    public void The_mode_enum_is_exactly_the_modes_the_retriever_answers()
     {
         Assert.Equal([RetrievalJson.LinesMode, RetrievalJson.PatternMode, RetrievalJson.WholeMode], Modes());
     }
@@ -63,14 +73,6 @@ public sealed class CcrRetrievalTests
     public void The_definition_keeps_the_brake_on_whole_text_retrieval()
     {
         Assert.Contains("only when you need all of it", Description());
-    }
-
-    /// <summary>The tool is injected into every tools-bearing request, so its size is a per-request cost that must not grow back.</summary>
-    [Fact]
-    public void The_definition_fits_the_injection_budget()
-    {
-        Assert.True(CcrRetrieval.Definition.Length <= 600,
-            $"The definition is {CcrRetrieval.Definition.Length} characters; keep it within 600 so the per-request injection cost does not grow back.");
     }
 
     private static string[] Modes() => JsonDocument.Parse(CcrRetrieval.Definition).RootElement

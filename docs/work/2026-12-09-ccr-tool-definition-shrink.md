@@ -7,8 +7,9 @@ definition be made cheaper without losing what it does?
 
 ### F1 — the definition is 641 characters: 173 description, 410 schema — MEASURED
 
-Where the characters go: `description` 173, `input_schema.properties` 326 (of which the
-`pattern` description is 50), `required` and `additionalProperties` 44, wrapper and `name` 58.
+Where the characters go: `description` 173; `input_schema` 410 (properties 326, of which the
+`pattern` description is 39, the `type`/`properties` frame 40, and `required` plus
+`additionalProperties` 44); `name` and punctuation 58. The three sum to 641.
 
 **Evidence:** measured length of `CcrRetrieval.Definition`
 (`src/AiProxy.Core/Content/Ccr/CcrRetrieval.cs:12-13`); per-field lengths printed from the parsed
@@ -36,7 +37,8 @@ lines or a pattern". The header the model reads at the point of use already says
 ### F4 — one extra retrieval round costs about 44,000 tokens — MEASURED
 
 938 recalls returned 2,120,531 estimated tokens (2,261 each). 847 follow-up bodies carried
-35,393,252 estimated tokens (41,787 each).
+35,393,252 estimated tokens (41,787 each). A round therefore costs 44,048: the follow-up body plus
+the recall text it carries.
 
 **Evidence:** `~/.ai-proxy/gain.db`, kinds `recall` and `followup`.
 
@@ -47,6 +49,12 @@ requests that carry the tool. At 41,787 tokens a round, two extra rounds across 
 history cancel it. Most of the injected size is a cache read at 0.05x to 0.1x
 ([ADR 0005](../adr/0005-tool-result-previews-with-in-request-retrieval.md:93)), so the cached
 value is lower still.
+
+**Revised at shipping.** The cut came to 55 characters. The ledger counts the injected payload with
+its separator, so the shipped saving is 19 estimated tokens a request — 56,088 across 2,952
+requests — and one extra retrieval round erases about 74% of it. SkillOpt's "keep the artifact
+compact but not minimal" is why the remaining 586 characters stayed: what is left is the schema
+constraints, not prose.
 
 ### F6 — the ADR's 147 is rtk-proxy's number, not ours — READ
 
