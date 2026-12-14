@@ -6,7 +6,7 @@ A local proxy that detects the LLM provider dialect of an inbound request, forwa
 
 > Domain: Gives AI coding agents one local endpoint to point at: the proxy decides which provider the request belongs to, relays it with the caller's own credential, and carries other agent traffic (an MCP server such as ai-raccoon) to its own upstream without altering it.
 > Stacks: dotnet, github, changelog
-> Scaffolded by ai-badger 0.221.2. Source of truth for this file: `.ai-badger/AGENTS.md`.
+> Scaffolded by ai-badger 0.223.0. Source of truth for this file: `.ai-badger/AGENTS.md`.
 
 ## Commands
 
@@ -67,7 +67,7 @@ isolate in-progress notes and consolidate on finish; `share_memory` promotes dur
 facts. Keep the docs directory searchable: check `get_watch_status`, then `add_watch`
 (projectId + absolute path) when no watch exists.
 
-Decision tools before 2.6.1 commit but Claude Code rejects the reply (null fields marked required): do not retry — verify and continue with `ai-raccoon decisions task register|record|get|query|export|preview`.
+Decision tools before 2.6.1 commit but Claude Code rejects the reply (null fields marked required): do not retry — verify and continue with `racmem decisions task register|record|get|query|export|preview`.
 
 <!-- Playwright MCP tools -->
 ## MCP Tools: playwright
